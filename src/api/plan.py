@@ -25,7 +25,7 @@ LIMITS = {
     "max_dwell_ms": 5.0,
     "max_resolution": 500,
     "max_point_num": 2000,
-    "max_bin_num": 100000,
+    "max_bin_num": 500000,
     "max_loops": 1000,
     "max_average": 500000,
     "max_seconds": 3600.0,
@@ -304,6 +304,8 @@ def plan_point(params):
     track_integral_ms = int(params.get("track_integral_ms", 200))
     track_step = float(params.get("track_step", 0.0025))
     track_z_step = float(params.get("track_z_step", 0.1))
+    # learned-threshold rule: factor x min(ref) of loop 1 (GUI/CLI default 0.9)
+    track_threshold_factor = float(params.get("track_threshold_factor", 0.9))
 
     # optional curve fit of the finished sweep
     fit_kind = str(params.get("fit", "none") or "none").lower()
@@ -335,6 +337,9 @@ def plan_point(params):
             errors.append(
                 "track_integral_ms outside [1, %d]" % LIMITS["max_integral_ms"]
             )
+
+        if not 0.0 < track_threshold_factor <= 1.0:
+            errors.append("track_threshold_factor must be in (0, 1]")
 
     if errors:
         return _finish({"errors": errors})
@@ -465,7 +470,10 @@ def plan_point(params):
 
         if learn_threshold:
             plan["track_threshold_from_first_loop"] = True
-            plan["track_threshold_rule"] = "0.9 x min(ref) of loop 1"
+            plan["track_threshold_factor"] = round(track_threshold_factor, 4)
+            plan["track_threshold_rule"] = (
+                "%.4g x min(ref) of loop 1" % track_threshold_factor
+            )
         else:
             plan["track_threshold"] = int(track_threshold)
         plan["track_step_v"] = track_step

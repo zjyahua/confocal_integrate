@@ -33,6 +33,8 @@ class SinglePointscanThread(QtCore.QThread):
         self.threshold = None
         # learn the threshold from the first loop instead of using a fixed one
         self.auto_track_learn_first_loop = False
+        # threshold = factor x min(ref) of loop 1 (the GUI/CLI default is 0.9)
+        self.auto_track_threshold_factor = 0.9
         self._first_loop_refs = []
 
         # Time histogram scan
@@ -73,6 +75,7 @@ class SinglePointscanThread(QtCore.QThread):
         threshold = None,
         auto_track_enabled=None,
         auto_track_learn_first_loop=None,
+        auto_track_threshold_factor=None,
     ):
         if scan_type is not None:
             self.scan_type = scan_type
@@ -106,6 +109,9 @@ class SinglePointscanThread(QtCore.QThread):
 
         if auto_track_learn_first_loop is not None:
             self.auto_track_learn_first_loop = bool(auto_track_learn_first_loop)
+
+        if auto_track_threshold_factor is not None:
+            self.auto_track_threshold_factor = float(auto_track_threshold_factor)
 
         if auto_track_enabled is not None:
             self.auto_track_enabled = bool(auto_track_enabled)
@@ -417,16 +423,17 @@ class SinglePointscanThread(QtCore.QThread):
         self._hardware.pulser.upload_seq_list(seq, average_num)
 
     def _learn_tracking_threshold(self):
-        """Set the tracking threshold to 0.9 x the first loop's minimum ref."""
+        """Set the tracking threshold to factor x the first loop's minimum ref."""
         if not self._first_loop_refs:
             return
 
         reference = min(self._first_loop_refs)
-        self.threshold = max(1, int(0.9 * reference))
+        factor = float(self.auto_track_threshold_factor)
+        self.threshold = max(1, int(factor * reference))
 
         print(
-            "[auto track] threshold from loop 1: min ref=%d -> %d"
-            % (reference, self.threshold)
+            "[auto track] threshold from loop 1: min ref=%d -> %d (factor %.4g)"
+            % (reference, self.threshold, factor)
         )
         self.status_update.emit(
             "Auto track threshold from loop 1: %d" % self.threshold
@@ -1009,8 +1016,11 @@ class SinglePointscanThread(QtCore.QThread):
         # Analog Channel 0: laser transmission control by AOM voltage
         # -------------------------
         # Keep laser ON during one full line period.
+        # AOM voltage per sequence (0.4 V = 5 uW on this setup); old
+        # sequences without an AOM line keep the previous fixed 1.0 V
+        aom_voltage = float(pulse_seq.get("AOM", ["1.0"])[0])
         aom_voltage_seq = [
-            (pulse_period_ns, 1.0),
+            (pulse_period_ns, aom_voltage),
         ]
         # aom_voltage_seq = cls.convert_high_intervals_to_segments(
         #     pulse_seq["AOM"],

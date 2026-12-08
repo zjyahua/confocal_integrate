@@ -22,6 +22,7 @@ from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT as Navigatio
 from matplotlib import colormaps
 from matplotlib.widgets import Cursor
 from src.threads.confocal_scan_threads import ConfocalScanThread, DataThread
+# from src.threads.confocal_scan_threads import LivingScanThread
 
 
 class mainGUI(QtWidgets.QMainWindow):
@@ -113,6 +114,19 @@ class mainGUI(QtWidgets.QMainWindow):
         self.ui.cBScanType.currentTextChanged.connect(self.scan_type_changed)
         self.ui.cBXZScanType.currentTextChanged.connect(self.xz_scan_type_changed)
         self.ui.cBTimeScanType.currentTextChanged.connect(self.time_scan_type_changed)
+
+        # Living Scan
+        self.ui.pbLiveStart.clicked.connect()  # for writing function
+
+        ## living function
+        ### 1. let rbOn on and let rboff off
+        ### 2. Change the pblivestart name to “Stop”
+        ### 3. disable function pblivestart current function and connect current new stop function
+        ### 4. write another living stop function
+        ### in the stop function
+        ### 1. let rbOn off and let rbOff On
+        ### 2. change back name to “start”
+        ### 3. disable function stop and reconnect to the living start function
 
     def get_image_widgets(self):
         return [
@@ -587,6 +601,12 @@ class mainGUI(QtWidgets.QMainWindow):
 
         self.sThread.finished.connect(self.scan_stopped)
 
+        ### add living thread here
+        # self.LThread = LivingScanThread(self.hardware)
+        # self.LThread.data_update.connect(self.dThread.process_scan_packet)
+        # self.LThread.status_update.connect(self.ui.statusbar.showMessage)
+        # self.LThread.error_occurred.connect(self.ui.statusbar.showMessage)
+
     def set_hardware_ui_enabled(self, enabled):
         """
         Enable/disable UI controls after hardware initialization.
@@ -609,6 +629,9 @@ class mainGUI(QtWidgets.QMainWindow):
 
         # Restore time parameter widgets according to current time scan mode
         self.update_time_scan_widgets_enabled(enabled)
+
+        # Init living status
+
 
     def update_yz_scan_widgets_enabled(self, enabled):
         """

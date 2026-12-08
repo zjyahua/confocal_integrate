@@ -247,7 +247,7 @@ if __name__ == "__main__":
     x_end = 1
 
     return_scan = True       # True: also count on the falling half (2 x gates)
-    full_pixel_gate = False   # True: gate covers the whole pixel window
+    full_pixel_gate = True   # True: gate covers the whole pixel window
 
     seq_list, scan_freq_hz, line_period_ns = generate_sine_sequence_by_dwell_ms(
         scan_dwell_time,

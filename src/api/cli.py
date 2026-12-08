@@ -184,6 +184,9 @@ def cmd_point(args):
         params["bin_width"] = args.bin_width
         params["bin_num"] = args.bin_num
 
+        if args.histogram_raw and args.histogram_raw != "full":
+            params["histogram_raw"] = args.histogram_raw
+
     if args.frequency is not None:
         params["frequency"] = args.frequency
 
@@ -201,6 +204,9 @@ def cmd_point(args):
         if args.track_threshold_from_first_loop:
             params["track_threshold_from_first_loop"] = True
 
+        if args.track_threshold_factor is not None:
+            params["track_threshold_factor"] = args.track_threshold_factor
+
         if args.track_continue_on_failure:
             params["track_stop_on_failure"] = False
 
@@ -216,6 +222,9 @@ def cmd_point(args):
 
         if args.fit_peaks:
             params["fit_peaks"] = args.fit_peaks
+
+    if args.save_raw:
+        params["save_raw"] = args.save_raw
 
     return _run("point_scan", params, args)
 
@@ -442,6 +451,9 @@ def build_parser():
                        help="histogram bin width in ps (only for --count-mode Histogram)")
     point.add_argument("--bin-num", type=int, default=1000,
                        help="histogram bin number (only for --count-mode Histogram)")
+    point.add_argument("--histogram-raw", choices=("full", "none"), default="full",
+                       help="raw.txt detail for Histogram mode: full loop/bin "
+                            "table (default) or none (average.txt only)")
     point.add_argument("--frequency", type=float, default=None,
                        help="MW frequency in MHz to set before a time scan")
     point.add_argument("--auto-track", action="store_true",
@@ -449,7 +461,10 @@ def build_parser():
     point.add_argument("--track-threshold", type=int, default=None,
                        help="ref counts that trigger tracking (required with --auto-track)")
     point.add_argument("--track-threshold-from-first-loop", action="store_true",
-                       help="derive the threshold as 0.9 x min(ref) of the first loop")
+                       help="derive the threshold as factor x min(ref) of the first loop")
+    point.add_argument("--track-threshold-factor", type=float, default=None,
+                       help="factor for --track-threshold-from-first-loop "
+                            "(default 0.9) e.g. 0.92")
     point.add_argument("--track-step", type=float, default=None,
                        help="galvo step for the tracking search in V (default 0.0025)")
     point.add_argument("--track-z-step", type=float, default=None,
@@ -465,6 +480,9 @@ def build_parser():
                        default="ratio", help="which curve to fit")
     point.add_argument("--fit-peaks", type=int, default=None,
                        help="Lorentzian: keep only the N strongest peaks")
+    point.add_argument("--save-raw", default=None, metavar="PATH",
+                       help="also write the raw gate data in the interface's "
+                            "'Save Scan data' format to PATH")
     point.add_argument("--sequence", default=None,
                        help="pulse sequence file; ask the user which one, the "
                             "default rabi/Rabi_130ns.txt is only a fallback")

@@ -590,6 +590,7 @@ def run_point_scan(job):
             threshold=params.get("track_threshold"),
             auto_track_enabled=auto_track,
             auto_track_learn_first_loop=learn_threshold,
+            auto_track_threshold_factor=params.get("track_threshold_factor"),
         )
 
         thread.stop_on_track_failure = bool(
@@ -782,6 +783,7 @@ def run_point_scan(job):
         if auto_track:
             summary["track_events"] = track_events
             summary["learned_track_threshold"] = thread.threshold
+            summary["track_threshold_factor"] = thread.auto_track_threshold_factor
 
             if learn_threshold and thread.threshold is not None:
                 print("[auto track] learned threshold: %d" % thread.threshold)
@@ -814,13 +816,30 @@ def run_point_scan(job):
                     x=x,
                 )
             )
-            files.append(
-                _write_histogram_raw(
-                    os.path.join(job.out_dir, "raw.txt"),
-                    raw,
-                    data_thread.histogram_loop_valid,
+            raw_mode = str(params.get("histogram_raw", "full") or "full").lower()
+
+            if raw_mode != "none":
+                files.append(
+                    _write_histogram_raw(
+                        os.path.join(job.out_dir, "raw.txt"),
+                        raw,
+                        data_thread.histogram_loop_valid,
+                    )
                 )
-            )
+
+            save_raw_path = params.get("save_raw")
+
+            if save_raw_path:
+                from src.api.raw_save import write_histogram_data
+
+                write_histogram_data(
+                    save_raw_path,
+                    raw=raw,
+                    valid=data_thread.histogram_loop_valid,
+                    pulse_seq=pulse_seq,
+                    bin_width=bin_width,
+                )
+                summary["saved_raw"] = str(save_raw_path)
             files.append(
                 _write_table(
                     os.path.join(job.out_dir, "average.txt"),
@@ -943,6 +962,32 @@ def run_point_scan(job):
                     [x_name, "sig", "ref"],
                 )
             )
+
+            # optional second copy in the interface's "Save Scan data" format,
+            # e.g. for the statistics folder where only raw files belong
+            save_raw_path = params.get("save_raw")
+
+            if save_raw_path:
+                from src.api.raw_save import write_gate_scan_data
+
+                write_gate_scan_data(
+                    save_raw_path,
+                    raw=raw,
+                    valid=valid,
+                    pulse_seq=pulse_seq,
+                    scanning_mode=(
+                        "Time Sweep" if mode == "time" else "Frequency Sweep"
+                    ),
+                    data_mode=(
+                        str(params.get("time_scale", "Linear"))
+                        if mode == "time"
+                        else "Linear"
+                    ),
+                    x_title="Time (ns)" if mode == "time" else "Frequency (MHz)",
+                    x_format=".0f" if mode == "time" else ".9g",
+                    average_num=average,
+                )
+                summary["saved_raw"] = str(save_raw_path)
 
         return summary
 
