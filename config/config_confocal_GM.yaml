@@ -1,21 +1,21 @@
 galvo_mirror_scan:
   cursor:
-    x: -0.3386
-    y: 0.1957
-  range: 0.1
+    x: -0.0175
+    y: 0.0382
+  range: 0.12
   x:
-    end: -0.3226
-    start: -0.4226
-    step: 0.0005
+    end: 0.08
+    start: -0.04
+    step: 0.0006
   y:
-    end: 0.2215
-    start: 0.1215
-    step: 0.0005
+    end: 0.15
+    start: 0.03
+    step: 0.0006
 piezo_scan:
   cursor:
     x: 50.0
     y: 50.0
-    z: 49.6
+    z: 42.6
   range: 20.0
   x:
     end: 100.0
@@ -26,11 +26,11 @@ piezo_scan:
     start: 0.0
     step: 1.0
   z:
-    end: 100.0
-    start: 0.0
-    step: 0.5
+    end: 70.0
+    start: 30.0
+    step: 0.4
 time_parameter:
-  bin_number: 40
+  bin_number: 50
   bin_width_ps: 100000
   dwell_time: 1
-  frame_number: 2
+  frame_number: 10
