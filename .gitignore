@@ -56,3 +56,8 @@ experiments/
 
 # local job history
 .api_jobs.json
+
+# ---- 实验记录（本地产物，不公开） ----
+config/spots_*.json
+config/t1_statistics_*.json
+config/histogram_*.json
